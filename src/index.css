@@ -1222,6 +1222,48 @@ a {
   height: 16px;
 }
 
+/* ---------- gizlilik politikası ---------- */
+
+.legal {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.65;
+}
+
+.legal h3 {
+  color: var(--text);
+  font-size: var(--fs-md);
+  margin: var(--sp-4) 0 var(--sp-2);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.legal h3:first-of-type {
+  margin-top: 0;
+}
+
+.legal h3 svg {
+  color: var(--primary);
+}
+
+.legal p {
+  margin-bottom: var(--sp-2);
+}
+
+.legal ul {
+  padding-left: 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.legal-updated {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
 /* ---------- sürüm notları ---------- */
 
 .version-btn {

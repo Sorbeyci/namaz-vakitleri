@@ -9,6 +9,7 @@ import { LogsProvider } from "./features/tracking/LogsContext";
 import { FriendsPage } from "./features/friends/FriendsPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { MonthlyTimesPage } from "./pages/MonthlyTimesPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { StatsPage } from "./pages/StatsPage";
 import { TodayPage } from "./pages/TodayPage";
@@ -31,6 +32,7 @@ export function App() {
                       <Route path="/" element={<TodayPage />} />
                       <Route path="/vakitler" element={<MonthlyTimesPage />} />
                       <Route path="/arkadaslar" element={<FriendsPage />} />
+                      <Route path="/gizlilik" element={<PrivacyPage />} />
                       <Route path="/takvim" element={<CalendarPage />} />
                       <Route path="/istatistik" element={<StatsPage />} />
                       <Route path="/profil" element={<ProfilePage />} />
