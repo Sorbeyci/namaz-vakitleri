@@ -24,6 +24,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { auth, db, googleProvider } from "../../lib/firebase";
+import { IS_NATIVE } from "../../lib/platform";
 import { KEYS, readJSON, readString, remove } from "../../lib/storage";
 import { useToast } from "../../components/ui";
 
@@ -65,6 +66,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
 
   useEffect(() => {
+    // Android uygulamasında hesap yoktur: Firebase'e hiç bağlanılmaz,
+    // tüm veriler cihazda kalır.
+    if (IS_NATIVE) {
+      setInitializing(false);
+      return;
+    }
     return onAuthStateChanged(auth, async (u) => {
       setUser(u);
       setInitializing(false);
@@ -108,6 +115,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async () => {
+    if (IS_NATIVE) {
+      toast("Bu sürümde hesap yoktur; tüm veriler cihazında kalır.");
+      return;
+    }
     try {
       await signInWithPopup(auth, googleProvider);
       toast("Giriş yapıldı.");

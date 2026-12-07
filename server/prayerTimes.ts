@@ -13,6 +13,7 @@
 import { getAdminDb } from "./admin.js";
 import { addDays, todayIstanbul } from "./time.js";
 import { CITY_BY_SLUG, slugifyCity } from "../src/lib/cities.js";
+import { fetchTimesWithFallback } from "../src/lib/providers.js";
 
 type TimeKey = "imsak" | "gunes" | "ogle" | "ikindi" | "aksam" | "yatsi";
 
@@ -114,11 +115,25 @@ async function writePersistentCache(slug: string, entry: CacheEntry): Promise<vo
   }
 }
 
-// ---- Upstream ----
+// ---- Upstream: anahtarsız sağlayıcı zinciri + (varsa) anahtarlı eski kaynak ----
 
 async function fetchUpstream(slug: string, cityLabel: string): Promise<CacheEntry> {
+  const city = CITY_BY_SLUG.get(slug);
+  if (city) {
+    try {
+      const { days, provider } = await fetchTimesWithFallback(city);
+      console.log(`[prayer-times] ${slug}: ${days.length} gün çekildi (${provider})`);
+      return { city: city.name, fetchedAt: Date.now(), days };
+    } catch (err) {
+      console.error(`[prayer-times] ${slug}: anahtarsız sağlayıcılar başarısız:`, err);
+    }
+  }
+  return fetchFromKkerem(slug, cityLabel);
+}
+
+async function fetchFromKkerem(slug: string, cityLabel: string): Promise<CacheEntry> {
   const key = process.env.DIYANET_API_KEY;
-  if (!key) throw new Error("DIYANET_API_KEY tanımlı değil");
+  if (!key) throw new Error("hiçbir vakit sağlayıcısına ulaşılamadı");
   const url = `https://diyanet.kkerem.com/?apikey=${encodeURIComponent(key)}&sehir=${encodeURIComponent(slug)}&gun=30`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -227,12 +242,6 @@ export async function handlePrayerTimes(
     return ok(slug, cached, "cache");
   }
 
-  if (!process.env.DIYANET_API_KEY && opts.allowDemo) {
-    const entry = demoEntry(city.name);
-    memCache.set(slug, entry);
-    return ok(slug, entry, "demo");
-  }
-
   try {
     const entry = await fetchUpstream(slug, city.name);
     memCache.set(slug, entry);
@@ -242,6 +251,12 @@ export async function handlePrayerTimes(
     console.error(`[prayer-times] ${slug} güncellenemedi:`, err);
     if (cached && coversToday(cached, today)) {
       return ok(slug, cached, "stale-cache");
+    }
+    // Tüm sağlayıcılar düştüyse: yalnızca yerel geliştirmede örnek veri
+    if (opts.allowDemo) {
+      const entry = demoEntry(city.name);
+      memCache.set(slug, entry);
+      return ok(slug, entry, "demo");
     }
     return {
       status: 503,

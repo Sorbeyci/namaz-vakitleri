@@ -21,6 +21,7 @@ import { useLogs } from "../features/tracking/LogsContext";
 import { InstallPrompt } from "../features/pwa/InstallPrompt";
 import { QiblaCard } from "../features/qibla/QiblaCard";
 import { istanbulEpoch } from "../lib/dates";
+import { IS_NATIVE } from "../lib/platform";
 import { PRAYERS, STATUS_LABELS, type DerivedStatus } from "../lib/prayers";
 import {
   activeTimeKey,
@@ -317,7 +318,7 @@ export function TodayPage() {
             <IconChevronRight size={16} />
           </Link>
           <QiblaCard />
-          {!user && (
+          {!user && !IS_NATIVE && (
             <div className="card" style={{ display: "flex", gap: "var(--sp-3)", alignItems: "center" }}>
               <div style={{ flex: 1, fontSize: "var(--fs-sm)", color: "var(--text-muted)" }}>
                 Google ile giriş yap; kayıtların tüm cihazlarında güvenle saklansın.

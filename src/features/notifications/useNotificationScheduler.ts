@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { istanbulEpoch } from "../../lib/dates";
+import { IS_NATIVE } from "../../lib/platform";
 import { findNextPrayer, prayerDisplayName } from "../../lib/status";
 import { useSettings } from "../settings/SettingsContext";
 import { useTimes } from "../prayer-times/TimesContext";
+import { syncNativeNotifications } from "./nativeNotifications";
 
 function show(title: string, body: string, tag: string) {
   const opts: NotificationOptions = {
@@ -44,8 +46,14 @@ export function useNotificationScheduler() {
   const { settings } = useSettings();
   const { enabled, offsetMinutes, atTime } = settings.notif;
 
+  // Android/iOS uygulaması: bildirimler cihazda planlanır (uygulama kapalıyken de çalar)
   useEffect(() => {
-    if (!enabled) return;
+    if (!IS_NATIVE || days.length === 0) return;
+    void syncNativeNotifications(days, settings.notif, now.dateKey);
+  }, [days, settings.notif, now.dateKey]);
+
+  useEffect(() => {
+    if (IS_NATIVE || !enabled) return;
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const next = findNextPrayer(days, now.dateKey, now.minutes);
     if (!next) return;

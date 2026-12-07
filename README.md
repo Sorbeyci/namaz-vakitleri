@@ -47,7 +47,7 @@ Environment Variables (Project Settings → Environment Variables):
 
 | Değişken | Zorunlu | Açıklama |
 |---|---|---|
-| `DIYANET_API_KEY` | Evet | Diyanet vakitler API anahtarı. **Paylaşılmış eski anahtarı kullanmayın; yeni anahtar alın.** Yalnızca sunucuda kullanılır, tarayıcıya asla inmez. |
+| `DIYANET_API_KEY` | Hayır | Eski kkerem API'si için anahtar; yalnızca son yedek olarak kullanılır. Birincil kaynaklar anahtarsızdır. |
 | `FIREBASE_SERVICE_ACCOUNT` | Hayır (önerilir) | Service account JSON'u (tek satır). Verilirse 30 günlük vakit cache'i Firestore `prayerTimesCache` koleksiyonunda kalıcı saklanır; verilmezse bellek içi cache kullanılır. Firebase Console → Project Settings → Service accounts → Generate new private key. |
 | `VITE_FCM_VAPID_KEY` | Push için | Web Push public key (Firebase Console → Project Settings → Cloud Messaging → Web Push certificates → Generate key pair). Uygulama kapalıyken bildirim (FCM) bunu gerektirir; herkese açık bir anahtardır. |
 | `CRON_SECRET` | Push için | `/api/send-reminders` ucunu koruyan rastgele bir parola. Harici bir zamanlayıcı (cron-job.org) bu uca 5 dakikada bir `Authorization: Bearer <CRON_SECRET>` başlığıyla POST atar. |
@@ -61,6 +61,40 @@ Environment Variables (Project Settings → Environment Variables):
 3. Uç, bildirim açık kullanıcıların şehir vakitlerini sunucu cache'inden okur,
    pencereye düşen "X dk önce" / "vakit girince" bildirimlerini FCM ile
    gönderir; geçersiz token'ları temizler.
+
+## Vakit kaynakları (anahtarsız, yedekli zincir)
+
+Vakitler halka açık, anahtarsız kaynaklardan gelir; hepsi Diyanet değerleriyle
+karşılaştırılarak doğrulanmıştır:
+
+1. **EzanVakti** (`ezanvakti.emushaf.net`) — Diyanet verisinin birebir aynısı,
+   Türkçe hicri tarih hazır. İl merkezi ilçe kimlikleri koda gömülüdür.
+2. **Aladhan** (`api.aladhan.com`, method=13) — yedek. `Fajr` alanı Diyanet
+   imsakına birebir eşittir; hicri tarih astronomik olduğundan 1 gün sapabilir.
+3. `diyanet.kkerem.com` — yalnızca `DIYANET_API_KEY` tanımlıysa son yedek.
+
+## Android uygulaması (Capacitor) — veri toplamayan sürüm
+
+`android/` klasörü Google Play'e verilebilecek yerel uygulamadır. Web'den
+farkları (çalışma anında `IS_NATIVE` ile):
+
+- **Hiçbir kişisel veri toplanmaz:** hesap/üyelik yok, Firebase'e bağlanılmaz,
+  analitik yok. Kayıtlar yalnızca cihazda (localStorage) durur. Bu taahhüt
+  uygulamanın Profil ekranındaki "Gizlilik" bölümünde kullanıcıya açıkça yazar.
+- Vakitler sunucusuz, doğrudan cihazdan yukarıdaki zincirden çekilir
+  (istekte kimlik yoktur); APK'da hiçbir gizli anahtar bulunmaz.
+- Hatırlatmalar cihazda planlanır (`@capacitor/local-notifications`);
+  uygulama kapalıyken de çalar, sunucuya hiçbir şey gönderilmez.
+
+Derlemek için (Android Studio kurulu bir makinede):
+
+```bash
+npm run build && npx cap sync android && npx cap open android
+```
+
+Android Studio'da **Run** (cihazda dener) veya **Build → Generate Signed App
+Bundle** (Play Store için .aab üretir). Tarayıcıda Android arayüzünü denemek
+için dev sunucusunda `localStorage.setItem("namaz:forceNative","1")`.
 
 ## Mimari notları
 

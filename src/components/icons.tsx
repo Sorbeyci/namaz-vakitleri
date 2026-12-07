@@ -235,6 +235,16 @@ export function IconChevronRight(p: IconProps) {
   );
 }
 
+/* Gizlilik — kalkan */
+export function IconShield(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 3.5l7 2.8v5.2c0 4.6-3 7.9-7 9-4-1.1-7-4.4-7-9V6.3l7-2.8Z" />
+      <path d="M9 11.8l2.2 2.2L15.3 9.7" />
+    </Svg>
+  );
+}
+
 export function IconHelp(p: IconProps) {
   return (
     <Svg {...p}>

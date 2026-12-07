@@ -10,6 +10,7 @@ import {
   IconLogout,
   IconPending,
   IconProfile,
+  IconShield,
   IconTheme,
   IconTrash,
   IconUsers,
@@ -23,6 +24,11 @@ import { useTimes } from "../features/prayer-times/TimesContext";
 import { useLocateCity } from "../features/city/useLocateCity";
 import { useOnboarding } from "../features/onboarding/Onboarding";
 import { APP_VERSION, CHANGELOG } from "../lib/version";
+import { IS_NATIVE } from "../lib/platform";
+import {
+  requestNativeNotifPermission,
+  showNativeTestNotification,
+} from "../features/notifications/nativeNotifications";
 import { ACCENTS, useTheme, type ThemePref } from "../theme/ThemeContext";
 
 const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
@@ -42,6 +48,14 @@ export function ProfilePage() {
 
   // Push zincirinden bağımsız, yalnızca bu cihazın bildirim gösterimini dener
   const localTestNotification = async () => {
+    if (IS_NATIVE) {
+      try {
+        await showNativeTestNotification();
+      } catch {
+        toast("Bildirim gösterilemedi. İzinleri kontrol et.");
+      }
+      return;
+    }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") {
       toast("Önce bildirim iznini açman gerekiyor.");
       return;
@@ -69,6 +83,17 @@ export function ProfilePage() {
       setNotif({ enabled: false });
       if (user) void disablePush(user.uid);
       toast("Namaz hatırlatmaları kapatıldı.");
+      return;
+    }
+    if (IS_NATIVE) {
+      // Android/iOS: bildirimler cihazda planlanır, sunucuya hiçbir şey gitmez
+      const ok = await requestNativeNotifPermission();
+      if (!ok) {
+        toast("Bildirim izni verilmedi. Telefon ayarlarından izin verebilirsin.");
+        return;
+      }
+      setNotif({ enabled: true });
+      toast("Namaz hatırlatmaları açıldı.");
       return;
     }
     if (typeof Notification === "undefined") {
@@ -130,7 +155,7 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {!user && (
+      {!user && !IS_NATIVE && (
         <button className="btn btn-primary btn-block" onClick={signIn}>
           <IconGoogle size={18} /> Google ile giriş yap
         </button>
@@ -237,11 +262,13 @@ export function ProfilePage() {
               <IconBell size={16} /> Bu cihazda bildirim testi
             </button>
             <div className="caption" style={{ textAlign: "left", marginTop: "var(--sp-2)" }}>
-              {user && pushConfigured()
-                ? "Bildirimler uygulama kapalıyken de gönderilir."
-                : user
-                  ? "Bu sürümde hatırlatmalar uygulama açıkken gösterilir."
-                  : "Uygulama kapalıyken de bildirim almak için Google ile giriş yap."}
+              {IS_NATIVE
+                ? "Bildirimler cihazında planlanır; uygulama kapalıyken de çalar, hiçbir sunucuya veri gönderilmez."
+                : user && pushConfigured()
+                  ? "Bildirimler uygulama kapalıyken de gönderilir."
+                  : user
+                    ? "Bu sürümde hatırlatmalar uygulama açıkken gösterilir."
+                    : "Uygulama kapalıyken de bildirim almak için Google ile giriş yap."}
             </div>
           </div>
         )}
@@ -270,12 +297,33 @@ export function ProfilePage() {
         </div>
       </div>
 
+      {IS_NATIVE && (
+        <div className="card">
+          <div className="settings-row" style={{ padding: 0, marginBottom: "var(--sp-2)" }}>
+            <IconShield size={20} />
+            <span className="grow" style={{ fontWeight: "var(--fw-semibold)" }}>
+              Gizlilik
+            </span>
+          </div>
+          <p style={{ fontSize: "var(--fs-sm)", color: "var(--text-muted)", lineHeight: 1.6 }}>
+            Bu uygulama <b>hiçbir kişisel veri toplamaz, saklamaz ve paylaşmaz.</b> Hesap
+            ve üyelik yoktur. Namaz kayıtların, şehir seçimin ve ayarların yalnızca bu
+            cihazda durur; uygulamayı silersen onlar da silinir. İnternet yalnızca namaz
+            vakitlerini indirmek için kullanılır ve bu isteklerde kimliğini belirten
+            hiçbir bilgi yer almaz. Bildirimler cihazında planlanır, hiçbir sunucuya
+            gönderilmez. Uygulamada reklam ve izleme (analitik) yoktur.
+          </p>
+        </div>
+      )}
+
       <div className="card settings-list">
-        <Link to="/arkadaslar" className="settings-row">
-          <IconUsers size={20} />
-          <span className="grow">Arkadaşlar</span>
-          <IconChevronRight size={16} />
-        </Link>
+        {!IS_NATIVE && (
+          <Link to="/arkadaslar" className="settings-row">
+            <IconUsers size={20} />
+            <span className="grow">Arkadaşlar</span>
+            <IconChevronRight size={16} />
+          </Link>
+        )}
         <button className="settings-row" onClick={openOnboarding}>
           <IconHelp size={20} />
           <span className="grow">Uygulama rehberi</span>

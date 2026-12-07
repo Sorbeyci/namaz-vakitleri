@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { fetchPrayerTimes, type TimesResponse } from "../../lib/api";
+import { IS_NATIVE } from "../../lib/platform";
+import { fetchTimesDirect } from "../../lib/providers";
 import { cityName } from "../../lib/cities";
 import { addDaysKey, nowIstanbul, type IstanbulNow } from "../../lib/dates";
 import type { DayTimes } from "../../lib/prayers";
@@ -115,7 +117,8 @@ export function TimesProvider({ children }: { children: ReactNode }) {
     setErrorMessage(null);
 
     try {
-      const res = await fetchPrayerTimes(slug);
+      // Android uygulaması sunucusuz çalışır: vakitler doğrudan cihazdan çekilir
+      const res = IS_NATIVE ? await fetchTimesDirect(slug) : await fetchPrayerTimes(slug);
       if (seq !== loadSeq.current) return;
       writeJSON(KEYS.times(slug), { fetchedAt: Date.now(), data: res } satisfies StoredTimes);
       setData(res);

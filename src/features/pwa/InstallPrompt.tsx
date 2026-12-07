@@ -47,6 +47,8 @@ export function InstallPrompt() {
   }, []);
 
   if (dismissed || isStandalone()) return null;
+  // Yerel (Android/iOS) uygulamada kurulum yönlendirmesi anlamsızdır
+  if (typeof window !== "undefined" && "Capacitor" in window) return null;
   const ios = isIOS();
   if (!installable && !ios) return null;
 
