@@ -13,14 +13,16 @@ const DAYS_AHEAD = 6;
 
 let lastPlanKey = "";
 
+// Not: Capacitor plugin proxy'si async fonksiyondan ÇIPLAK döndürülmemeli —
+// promise çözümü .then yoklar ve köprü bunu yerel çağrı sanır. Sarmalayarak dön.
 async function plugin() {
-  const { LocalNotifications } = await import("@capacitor/local-notifications");
-  return LocalNotifications;
+  const mod = await import("@capacitor/local-notifications");
+  return { ln: mod.LocalNotifications };
 }
 
 export async function requestNativeNotifPermission(): Promise<boolean> {
   try {
-    const ln = await plugin();
+    const { ln } = await plugin();
     const res = await ln.requestPermissions();
     return res.display === "granted";
   } catch (err) {
@@ -30,7 +32,7 @@ export async function requestNativeNotifPermission(): Promise<boolean> {
 }
 
 export async function showNativeTestNotification(): Promise<void> {
-  const ln = await plugin();
+  const { ln } = await plugin();
   await ln.schedule({
     notifications: [
       {
@@ -52,7 +54,7 @@ export async function syncNativeNotifications(
   const planKey = JSON.stringify([notif, todayKey, days[0]?.date, days.length]);
   if (planKey === lastPlanKey) return;
   try {
-    const ln = await plugin();
+    const { ln } = await plugin();
 
     const pending = await ln.getPending();
     const old = pending.notifications.filter((n) => n.id !== 999999);
